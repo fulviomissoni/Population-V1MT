@@ -1,39 +1,40 @@
 function W = weightingfunctions(xx,tt)
+% WEIGHTINGFUNCTIONS  MT-like weighting matrices for population decoding.
+%   W = weightingfunctions(xx, tt) returns W of size [N, N, 5] where N =
+%   numel(xx) (= n_orient * n_vel). Five weighting schemes are computed:
+%     1: Gaussian envelope on velocity-orientation difference
+%     2: Cosine with sign flip for negative-velocity neurons (opponent coding)
+%     3: Cosine envelope (opponent model)
+%     4: Gabor envelope (Gaussian * cosine)
+%     5: Raw velocity-orientation difference
 
 sigma = 0.25;
 sigmaGabor = sigma;
 
-W = zeros([numel(xx),numel(xx),4]);
+xx = xx(:);
+tt = tt(:);
+N = numel(xx);
 
-%cos weighting works only if I take into account the 16th orientations
-% tt16 = tt(:).*xx(:);
+W = zeros(N, N, 5);
+
+% Split indices: negative-velocity neurons vs non-negative-velocity neurons.
+% Orientation channels span [0, pi); the complementary half is encoded by
+% negative velocities, hence the sign flip in scheme 2.
+neg = xx < 0;          % logical index of negative-velocity neurons
+pos = ~neg;            % logical index of non-negative-velocity neurons
 
 W(:,:,1) = exp( ...
-    -(xx(:).*cos(tt(:)-tt(:)') - xx(:)').^2./ ...
-    (2*sigma.^2)); %Andre pesi originali (inviluppo exp(.))
-% W(:,:,2) = cos(tt(:) - tt(:)'); %Chessa-Solari-Sabatini model
-W(1:40,49:end,2) = -cos((tt(1:40)-tt(49:end)'));    %this changing allows for 
-                                                    %take into account that 
-                                                    %orientation channels in 
-                                                    %my network spans only
-                                                    %in the range between
-                                                    %0 and pi and the
-                                                    %others are encoded by
-                                                    %negative velocities
-                                                    
-W(49:end,49:end,2) = cos(tt(49:end)-tt(49:end)');
+    -(xx.*cos(tt-tt') - xx').^2 ./ (2*sigma.^2));   % Gaussian envelope
 
-W(1:40,1:40,2) = (cos(tt(1:40)-tt(1:40)'));
-W(49:end,1:40,2) = -(cos(tt(49:end)-tt(1:40)'));
+W(neg,pos,2) = -cos(tt(neg)-tt(pos)');               % opponent: neg vs pos
+W(pos,pos,2) =  cos(tt(pos)-tt(pos)');
+W(neg,neg,2) =  cos(tt(neg)-tt(neg)');
+W(pos,neg,2) = -cos(tt(pos)-tt(neg)');
 
-W(:,:,3) = cos(xx(:).*cos(tt(:)'-tt(:)) - xx(:)'); %primo modello per introdurre l'opponenza (inviluppo coseno)
-W(:,:,4) = exp(-(xx(:).*cos(tt(:)'-tt(:)) - xx(:)').^2./(2*sigmaGabor.^2)).* ...
-    cos(2*pi*1./(4*xx(:)').*(xx(:).*cos(tt(:)'-tt(:)) - xx(:)')); %inviluppo Gabor per gestire la quantità e la posizione dei pesi negativi
-% W2 = reshape(reshape(W2,8,11,8,11)./max(reshape(W2,8,11,8,11),[],4),88,88);
-W(:,:,5) = (xx(:).*cos(tt(:)-tt(:)') -xx(:)'); %Andre pesi originali)
+W(:,:,3) = cos(xx.*cos(tt'-tt) - xx');               % cosine envelope
+W(:,:,4) = exp(-(xx.*cos(tt'-tt) - xx').^2./(2*sigmaGabor.^2)) .* ...
+    cos(2*pi*1./(4*xx').*(xx.*cos(tt'-tt) - xx'));   % Gabor envelope
+W(:,:,5) = (xx.*cos(tt-tt') - xx');                  % raw difference
 
-
-%
 W(isnan(W)) = 0;
-% W = W./repmat(sum(W,[1,2]),88,88,1);
 

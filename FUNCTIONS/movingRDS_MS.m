@@ -5,8 +5,8 @@ function OUT = movingRDS_MS(samples_x,samples_y,dur,scale,velx,vely)
 %horizontally. Note that that
 [OUT] = randomDotMS(0, 0, samples_x, samples_y, scale);
 OUT = OUT(:,:,1);
-VY = velx;
-VX = vely;
+VX = velx;
+VY = vely;
 for i=2:dur
     % frame = circshift(OUT(:,:,i-1),[floor(vely) floor(velx)]);
     frame = circshift(OUT(:,:,1),[floor(VY) floor(VX)]);
@@ -27,8 +27,7 @@ for i=2:dur
                     w12*frame_y + ...
                     w21*frame_x + ....
                     w22*frame_xy;
-    VX = velx + VX;
-    VY = vely + VY;
+    % velocity is constant per frame; VX/VY already hold the correct values
     %normalise it
 
     OUT(:,:,i) = (OUT(:,:,i) - min(min(OUT(:,:,i))))./ ...

@@ -127,12 +127,13 @@ for i = 1:2
     
     S = permute(S,[3 1 2]);
     S = reshape(S,1,[]);
-    %THRESHOLDING S
-    % S(S<1e-19*median(S(:))) = 1e-19;
-    % C1_pooled{i}(S<prctile(S(:),0.25)) = 1e-15;
-    % a1 = 0.001*mean(C1_pooled{i},'all');
-    % a2 = a1 / mean(S(:));
-    a1 = prctile(S(:),0.025); a2 = 1;
+    % Normalization: C1 / (a1 + a2 * S)
+    % a1, a2 come from param.norm_param = [alpha1, alpha2].
+    % If alpha1 < 0, use percentile-based a1 instead (legacy mode):
+    %   a1 = prctile(S(:), -alpha1*100), a2 = alpha2
+    if a1 < 0
+        a1 = prctile(S(:), -a1*100);
+    end
     C1{i} = C1_pooled{i}./(a1 + a2*S);
 
     C1{i}(isnan(C1{i})) = 0;

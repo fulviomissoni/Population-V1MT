@@ -6,7 +6,7 @@ function stim = initPlaidStimulus(truetheta, theta, vpld, contr, k, samples, k_g
 %   type
 %   truetheta
 %   theta_g           (2×1 orientations)
-%   contrast          (2×1 contrasts for gratings)
+%   c                 (2×1 contrasts for gratings)
 %   vpld              (scalar plaid speed)
 %   vgrat             (2×1 projected grating velocities)
 %   dur               

@@ -99,21 +99,17 @@ sze = size(squeeze(pop_resp(:,:)));
     %organize population responses
     pop_resp_V1MT(:,:,1) = pop_resp;
     for indResp = 2:max_iteration
-        %Apply my Weights
-        %iterates mexican hat weigthing function
+        % Iterative Mexican-hat filtering with logistic contrast enhancement
         CT = reshape(tmp,sze(1)*sze(2),1);
-        CT(CT<th) = 0;
-        % M = max(CT,[],'all');
-        % CT = M*1./(1+exp(-logistic_slope*(squeeze(CT)-M*logistic_centre)));
-        CT = MX*CT;
-        % CT = CT./max(CT,[],'all','omitnan');
+        CT(CT<th) = 0;                          % hard threshold (noise removal)
+        M = max(CT,[],'all');
+        if M > 0
+            CT = M./(1+exp(-logistic_slope*(CT-M*logistic_centre))); % logistic enhancement
+        end
+        CT = MX*CT;                             % center-surround (Mexican hat) filtering
         pop_resp_V1MT(:,:,indResp) = reshape(CT,sze);
         tmp = CT;
     end
-% end
-%Thresholding
-% M = max(squeeze(pop_resp_V1MT(:,:,max_iteration)),[],'all');
-% pop_resp_V1MT(:,:,max_iteration) = M*1./(1+exp(-logistic_slope*(squeeze(pop_resp_V1MT(:,:,max_iteration))-M*logistic_centre)));
 pop_resp_V1MT = reshape(pop_resp_V1MT,param.n_orient,numel(param.pref_vel),max_iteration);
 
 % centre of mass

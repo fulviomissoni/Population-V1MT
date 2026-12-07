@@ -8,17 +8,12 @@ type = stim(1).type;
 if ~isfield(stim,'type')
     error('Define type of the stimulus!! Options are: moving grats, plaids, or moving RDS')
 end
-field_names{1} = 'dur'; 
-field_names{2} = 'truetheta'; 
-% field_names{3} = 'theta_g';
-% fieldNames{4} = 'truetheta'; fieldNames{5} = 'contrast_g';
-% fieldNames{6} = 'mode'; fieldNames{7} = 'vel_stim';
-argCheck(stim,field_names);
 %% Stimulus definition 
 stimuli = ["plaid","grat","RDS_moving","shift_grat","plaid_noise"];
 if ~sum(matches(stimuli,type))
     error('Select from the possible stimuli:\n %s %s %s %s',stimuli{1},stimuli{2},stimuli{3},stimuli{4})
 end
+argCheck(stim, requiredFields(type));
     
 switch type
     case 'grat'
@@ -100,7 +95,7 @@ switch type
             %define plaid object
             % II_plaid{num_stim} = plaid(stim(num_stim));
             %generate plaid stimulus
-            I_plaid{num_stim} = generate_plaid(II_plaid{num_stim});
+            I_plaid{num_stim} = generate_plaid(stim(num_stim));
 
             %RDS_moving
             % scale_ind = 4; %do not remember what scale means, it should be related to different scales of the image from same size to bigger ones
@@ -108,12 +103,12 @@ switch type
             % vx_grat1 = stim(num_stim).vgrat(1).*cos(stim(num_stim).theta_g(1));
             % vy_grat1 = stim(num_stim).vgrat(2).*sin(stim(num_stim).theta_g(1));
             vx_plaid = stim(num_stim).vpld.*cos(stim(num_stim).truetheta);
-            vy_plaid = stim(num_stim).vpld.*cos(stim(num_stim).truetheta);
+            vy_plaid = stim(num_stim).vpld.*sin(stim(num_stim).truetheta);
             
             I_RDS_plaid{num_stim} = movingRDS_MS(size(I_plaid{num_stim},1),size(I_plaid{num_stim},2), ...
                 size(I_plaid{num_stim},3),scale_ind,vx_plaid, vy_plaid).*stim(num_stim).sigma_noise;
             % II{num_stim} = II{num_stim}(60:end-60,60:end-60,:);
-            II{num_stim} = I_plaid{num_stim} + I_RDS_plaid{num_stim}*abs(1-diff(stim(num_stim).contrast));
+            II{num_stim} = I_plaid{num_stim} + I_RDS_plaid{num_stim}*abs(1-diff(stim(num_stim).c));
 
             II{num_stim} = (II{num_stim} - min(min(II{num_stim})))./ ...
                 (max(max(II{num_stim})) - min(min(II{num_stim})));
@@ -196,6 +191,26 @@ varargout{2} = param;
 
 end
 %% LOCAL FUNCTIONS
+function req = requiredFields(type)
+% Canonical required fields per stimulus type — must match the factories
+% (initPlaidStimulus.m, makeRDSStimulus.m). Keeps field-name mismatches
+% from surfacing as "Unrecognized field name" deep in the pipeline.
+    switch type
+        case 'grat'
+            req = {'dur', 'vgrat', 'theta_g'};
+        case 'plaid'
+            req = {'dur', 'truetheta', 'theta_g', 'c', 'vpld', 'vgrat', ...
+                   'k', 'apert_rad', 'k_gauss', 'alpha', 'mode', 'disp'};
+        case 'plaid_noise'
+            req = {'dur', 'truetheta', 'theta_g', 'c', 'vpld', 'vgrat', ...
+                   'k', 'apert_rad', 'k_gauss', 'alpha', 'mode', 'disp', 'sigma_noise'};
+        case 'RDS_moving'
+            req = {'dur', 'truetheta', 'vstim'};
+        case 'shift_grat'
+            req = {'dur', 'vgrat', 'theta_g'};
+    end
+end
+
 function argCheck(stimulus,fieldName)
     j=1;
     err = [];
