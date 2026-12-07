@@ -1,6 +1,6 @@
 # CHECKPOINT — Population-V1MT
 
-Last organized: sensorimotor experiment in progress. Read this first to resume.
+Last organized: 2026-12-07, sensorimotor experiment in progress + open discrepancies logged in §4. Read this first to resume.
 
 ---
 
@@ -68,12 +68,27 @@ superimposed gratings). Three linked claims being tested:
 
 ### To run
 ```matlab
+cd('<repo root>'); addpath FUNCTIONS   % ALWAYS run from repo root — see run rule below
 param = config();
 RunSimulations                 % heavy — writes SIMULATIONS/
 PlotPerceptionResults          % figures for current perception results
-addpath FUNCTIONS; learning/sensorimotor_learning   % heavy — writes SIMULATIONS/Sensorimotor/
+addpath learning; sensorimotor_learning   % run BY NAME from repo root — heavy, writes SIMULATIONS/Sensorimotor/
 ```
+**Run rule**: never `run('learning/sensorimotor_learning.m')` and never run a script while `cd`'d into a subfolder — `run` switches the current folder to the script's folder, so relative `addpath FUNCTIONS` and `config()` fail ("Unrecognized function or variable 'config'").
 
 ### Housekeeping notes
 - `CheckSimulations.asv`, `dvs_animation.gif`, `untitled.png` still at repo root (OneDrive-locked) — move to `deprecated/` when possible.
 - MATLAB available via `mcp_matlab` connector (`check_matlab_code`, `evaluate_matlab_code`, `run_matlab_file`) — used to validate syntax and the learning math.
+
+---
+
+## 4. Open discrepancies — earlier findings vs. current runs (TODO, added 2026-12-07)
+
+Fresh no-noise plaid runs with the post-Dec-7 code (3 × 44 stimuli: σ_orient ∈ {0.25, 1, 10} at `norm_param=[1e-17,1]`, plus σ=10 and σ∈{0.25,1} at `[1,1]`; decoded with all 5 weight modes). Each item pairs the earlier remembered outcome with what the current code produces:
+
+- [ ] **Contrast / threshold for type-II plaids.** Earlier: normalization raises the perceptual threshold across contrasts. Current: no-noise decode error is **flat** vs delta-contrast (0.005→0.95) in every config. The contrast effect should live in the **noisy-plaid block** (`norm_param=[1,1]`, `sigma_noise=.05`), whose saved `.mat`s predate the Dec-7 fixes. TODO: rerun 1–2 noise seeds, re-check.
+- [ ] **`sigma_orient` / "normalize each channel for itself".** Earlier: low σ_o is best. Current: at near-linear norm, σ=0.25 is **worst** for direction (~79°), σ=1 best (~25°); at divisive norm σ hardly matters (~19–20° at all three). TODO: check in the noisy condition before concluding which pooling is "correct".
+- [ ] **Weight mode 1 (velocity-aware, intersection-of-constraints) is best.** Confirmed in no-noise (modes 1/4 ≪ modes 2/5: ~19–25° vs 44–107°). TODO: confirm under noise.
+- [ ] **Weights emerge from biologically-plausible learning.** Not yet: batch least squares fits the 18 training directions at 0.09°, but the delta-rule weights overfit — held-out angle error ~130° (worse than shuffled-motor ~100°), structural misalignment ~84° in both conditions. V1 patterns across directions are ~0.92 correlated after unit-norm. TODO: dense direction coverage + regularization (Oja/ridge); consider divisive norm for the learning stimuli.
+- [ ] **Learnable normalization ("contingency teaches how to normalize").** Currently normalization is fixed in `config()`; the motor channel only supervises the 88×88 readout weights. TODO: make the pooling weights `w_o` (or `[a1,a2,sigma_orient]`) updateable by the motor error signal; add noise to the known velocity.
+- [ ] **Explicit contingency metric.** Only contingent-vs-shuffled decode accuracy is measured. TODO: add MI/correlation between motor command and decoded velocity, graded shuffling (dose-response), and a sensory-only Hebbian control — so accuracy can be shown to track contingency strength, not just "movement present".
