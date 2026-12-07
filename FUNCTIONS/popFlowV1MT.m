@@ -37,7 +37,7 @@ F = filtTime(F,'valid',Ft_choice,v,k0);
 
 for i=1:4
     %reverse position of third and fourth dimension
-    F{i} = permute(F{i},[1 2 4 3 5]);
+    F{i} = permute(F{i},[1 2 4 3 5])./max(F{i},[],'all');
 end
 
 %[nr, nc, n_frame, or, dumb] = size(F{1});
@@ -47,6 +47,9 @@ end
 % population activity of V1-like cells and motion energy detectors (C1)
 C1 = populationV1MT(F,param);
 
+
+
+
 clear F
 
 end
@@ -55,9 +58,9 @@ function [C1] = populationV1MT(G,param)
 
 % This function combines oppurtunely filtered responses to obtain
 % population activity of V1-like cells and motion energy detectors (C1)
-alpha = param.norm_param;
+% alpha = param.norm_param;
 sigma_pool = param.sigma_pool;
-num_or_ch_pooled = param.num_or_ch_pooled;
+% num_or_ch_pooled = param.num_or_ch_pooled;
 w_o = param.orient_weighting;
 
 [sy, sx, n_frames, n_orient, v] = size(G{1});
@@ -69,7 +72,7 @@ Ct = G{3}(:);   % REAL LEFT - Temporal Derivative
 St = G{4}(:);   % IMAG LEFT - Temporal Derivative
 
 clear G;
-w_orient = permute(repmat(w_o,sy*sx*n_frames,1,v),[2,3,1]);
+% w_orient = permute(repmat(w_o,sy*sx*n_frames,1,v),[2,3,1]);
 %% ENERGY MODEL
 
 % ALLOCATE MEMORY
@@ -85,6 +88,11 @@ S0{3} = -S+Ct;
 S0{4} = St+C;
 clear C S Ct St
 
+S0{1} = S0{1};
+S0{2} = S0{2};
+S0{3} = S0{3};
+S0{4} = S0{4};
+
 % COMPLEX CELLS - FIRST LAYER
 C1{1} = S0{1}.^2 + S0{2}.^2;
 C1{2} = S0{3}.^2 + S0{4}.^2;
@@ -99,13 +107,13 @@ clear S0
 % C1{1} = C1{1}(:)./mean(C1{1}(:));
 % C1{2} = C1{2}(:)./mean(C1{2}(:));
 % NORMALIZATION STAGE OF COMPLEX-CELLS
-a1 = alpha(1);
-a2 = alpha(2);
+% a1 = alpha(1);
+% a2 = alpha(2);
 
 %Memory allocation:
 
 for i = 1:2
-    C1_pooled{i} = C1{i}./max(C1{i});
+    C1_pooled{i} = C1{i}./max(C1{i},[],'all');
     C1_pooled{i} = reshape(C1_pooled{i},sy,sx,n_frames*n_orient*v);
     S = zeros(sy,sx,n_frames*n_orient*v);
     %spatial pooling of normalization pool
@@ -137,7 +145,7 @@ for i = 1:2
     C1{i} = C1_pooled{i}./(a1 + a2*S);
 
     C1{i}(isnan(C1{i})) = 0;
-    C1{i} = squeeze(reshape(C1{i},sze));
+    C1{i} = (squeeze(reshape(C1{i},sze)));
 
 end
 
